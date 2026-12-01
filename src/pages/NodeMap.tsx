@@ -1,19 +1,11 @@
-import { ArrowDown, ArrowUp, Cpu, Globe, MemoryStick, Server } from "lucide-react";
+import { Cpu, Globe, MemoryStick, Server } from "lucide-react";
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import worldDots from "@/assets/world-dots.json";
 import { Flag } from "@/components/Flag";
-import { OsIcon } from "@/components/OsIcon";
+import { ServerCard } from "@/components/ServerCard";
 import { SegmentedBar } from "@/components/UsageBar";
 import { useI18n } from "@/lib/i18n";
-import {
-  cn,
-  formatBytes,
-  formatSpeed,
-  isServerOnline,
-  memPercent,
-  platformName,
-} from "@/lib/utils";
+import { cn, isServerOnline, memPercent } from "@/lib/utils";
 import { useNezhaWS } from "@/lib/ws";
 import type { NezhaServer } from "@/types/nezha";
 
@@ -128,9 +120,9 @@ export default function NodeMapPage() {
         <div className="card flex flex-col gap-4 p-4 sm:p-5">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold tracking-tight text-fg">
+              <h1 className="font-display text-2xl leading-tight tracking-tight text-fg">
                 {lang === "zh-CN" ? "全球节点态势" : "Global Fleet Posture"}
-              </h2>
+              </h1>
               <p className="font-mono text-[10px] uppercase tracking-wider text-faint">
                 {lang === "zh-CN" ? "实时地理分布与负载均值" : "Live Regional Telemetry"}
               </p>
@@ -441,98 +433,9 @@ export default function NodeMapPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {activeCountry.servers.map((s) => {
-                const memPct = memPercent(s);
-                return (
-                  <Link
-                    key={s.id}
-                    to={`/server/${s.id}`}
-                    className={cn(
-                      "card-well group flex flex-col gap-2.5 p-3.5 transition-all hover:border-line-strong hover:bg-surface",
-                      !s.online && " opacity-60 saturate-50",
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <OsIcon platform={s.host.platform} className="size-3.5 shrink-0" />
-                        <span className="truncate text-xs font-semibold text-fg transition-colors group-hover:text-accent">
-                          {s.name}
-                        </span>
-                      </div>
-                      <span
-                        className={cn(
-                          "flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] font-medium",
-                          s.online
-                            ? "border-up/25 bg-up/10 text-up"
-                            : "border-down/25 bg-down/10 text-down",
-                        )}
-                      >
-                        <span
-                          className={cn("size-1 rounded-full", s.online ? "bg-up" : "bg-down")}
-                        />
-                        {s.online ? t("online") : t("offline")}
-                      </span>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between font-mono text-[10px]">
-                          <span className="text-faint">{t("cpu")}</span>
-                          <span className="tnum font-medium text-fg-2">
-                            {s.state.cpu.toFixed(0)}%
-                          </span>
-                        </div>
-                        <SegmentedBar
-                          percent={s.state.cpu}
-                          fill={
-                            s.state.cpu >= 90
-                              ? "var(--color-down)"
-                              : s.state.cpu >= 75
-                                ? "var(--color-warn)"
-                                : "var(--color-c-cpu)"
-                          }
-                          segments={12}
-                          size="sm"
-                        />
-                      </div>
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center justify-between font-mono text-[10px]">
-                          <span className="text-faint">{t("memory")}</span>
-                          <span className="tnum font-medium text-fg-2">{memPct.toFixed(0)}%</span>
-                        </div>
-                        <SegmentedBar
-                          percent={memPct}
-                          fill={
-                            memPct >= 90
-                              ? "var(--color-down)"
-                              : memPct >= 75
-                                ? "var(--color-warn)"
-                                : "var(--color-c-mem)"
-                          }
-                          segments={12}
-                          size="sm"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="tnum flex items-center justify-between border-t border-line/70 pt-2 font-mono text-[10.5px] text-muted">
-                      <span className="truncate text-faint">
-                        {platformName(s.host.platform)} · {formatBytes(s.host.mem_total)}
-                      </span>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="inline-flex items-center gap-0.5">
-                          <ArrowUp size={10} className="text-c-out" />
-                          {formatSpeed(s.state.net_out_speed)}
-                        </span>
-                        <span className="inline-flex items-center gap-0.5">
-                          <ArrowDown size={10} className="text-c-in" />
-                          {formatSpeed(s.state.net_in_speed)}
-                        </span>
-                      </div>
-                    </div>
-                  </Link>
-                );
-              })}
+              {activeCountry.servers.map((server) => (
+                <ServerCard key={server.id} server={server} online={server.online} />
+              ))}
             </div>
           </div>
         )}

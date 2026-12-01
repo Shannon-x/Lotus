@@ -2,7 +2,7 @@
 
 # 🪷 Lotus
 
-**哪吒监控主题** · 跟随系统 · 玻璃质感 · 克制色彩
+**哪吒监控主题** · 暖白纸色 · 节点巡检 · 深浅双主题
 
 为 [哪吒监控](https://github.com/nezhahq/nezha) **v2**（v2.5.0+）打造的用户前端主题
 
@@ -17,7 +17,7 @@
 
 > 名字取自哪吒的莲花化身 —— 莲（Lotus）。
 
-设计语言取法 Vercel / Linear / Apple：跟随系统深浅色、玻璃质感卡片、等宽数字排版、克制的色彩——让色彩只承载信息（在线 / 告警 / 离线），其余交给灰阶与留白。
+浅色主题采用 Warm Alabaster 纸色（#F8F7F2）、墨色标题和灰褐分隔线。节点卡片先显示 CPU、内存和 1 分钟负载，再显示实时上下行速率与累计流量。桌面列表可点击对应表头排序。
 
 ![preview](docs/preview-light.png)
 ![nodemap](docs/preview-nodemap.png)
@@ -37,14 +37,14 @@
 
 - **节点分布页** — 独立导航标签，左侧 HUD 面板（在线率环形图、地区统计、平均 CPU / 内存条）+ 右侧 Stripe 风格点阵世界地图（构建期生成，运行时零依赖），点击国家展开服务器详情卡片
 - **实时总览** — WebSocket 实时流（`/api/v1/ws/server`），聚合统计条（在线数 / 地区 / 实时网速 / 总流量）带数字滚动动画
-- **服务器卡片 / 列表** — 卡片与列表双视图，一键切换（持久化偏好）；卡片模式展示 OS 发行版图标（simple-icons）、CPU / 内存 / 磁盘渐变进度（75% 变琥珀、90% 变红）、实时网速 + 流量、迷你网速曲线图；列表模式紧凑五行布局
-- **分组 / 搜索 / 排序** — 服务器分组过滤、模糊搜索、按 CPU / 内存 / 流量 / 在线时长排序
+- **服务器卡片 / 列表** — 对照每台节点的上行与下行速率、累计收发量、CPU、内存和 1 分钟负载。
+- **分组 / 搜索 / 排序** — 可在分组与搜索结果中按上行速率、下行速率、累计流量、CPU、内存、负载或在线时长升降序排列。排序和视图偏好会保存在当前浏览器。
 - **服务器详情** — 主机信息芯片（含虚拟化类型）、实时指标瓦片、GPU 利用率 + 显存（多卡，显存需面板 v2.3.9+ / Agent v2.3.5+）、温度传感器条、负载相对核心数着色、CPU + 内存 / 网络实时曲线、TCP / TCPing 网络监控多线图（可逐线开关 + Peak Cut 峰值裁剪）
 - **TSDB 历史指标** — v2 新增 `/api/v1/server/{id}/metrics`，支持 CPU / 内存 / 磁盘 / 上下行 / 负载 / 进程 / 连接 8 种指标（有 GPU 的机器额外提供 GPU 利用率），24h / 7d / 30d 切换；`tsdb_enabled: false` 时自动隐藏
-- **服务页** — 30 天可用性方块图（Vercel status 风格）+ 周期流量统计进度
-- **账单与套餐** — 解析 `public_note` 中的计费数据（与 nezha-dash 约定兼容），六级到期色阶指示（已到期 / ≤3 天脉冲红 → ≤30 天灰阶）、流量用量进度条、套餐标签（带宽 / 流量 / IPv4 / IPv6 / 线路）
+- **服务页** — 30 天可用性方块图（Vercel status 风格）
+- **账单与套餐** — 解析 `public_note` 中的计费数据（与 nezha-dash 约定兼容），30 天内的到期提醒、套餐标签（带宽 / 流量 / IPv4 / IPv6 / 线路）
 - **自定义代码注入** — 管理后台「自定义代码」中的 CSS / JS 会被注入页面，所有官方变量可用
-- **健康感知 favicon** — 浏览器标签图标随整体健康状态变色（正常紫 / 有离线琥珀 / 大面积故障红）
+- **健康感知 favicon** — 浏览器标签图标随整体健康状态变色（正常橄榄绿 / 有离线琥珀 / 大面积故障红）
 - **断线提示** — WebSocket 断开超 3 秒显示顶部重连提示条
 - **暗 / 亮主题** — 默认跟随系统，可手动切换（系统 → 浅色 → 深色三态循环），支持 `window.ForceTheme` 强制；`theme-color` 与 `<html lang>` 动态同步
 - **中 / 英双语** — 跟随浏览器语言与面板 `language` 配置，可手动切换
@@ -284,7 +284,7 @@ server {
 | `window.CustomLinks` | 自定义外链，JSON 字符串，如 `'[{"name":"Blog","link":"https://example.com"}]'` |
 | `window.CustomBackgroundImage` | 桌面端背景图 URL |
 | `window.CustomMobileBackgroundImage` | 移动端背景图 URL |
-| `window.ShowNetTransfer` | 是否在卡片显示累计流量（本主题默认显示，设为 `false` 可隐藏） |
+| `window.ShowNetTransfer` | 是否在节点卡片、列表和详情中显示累计流量（本主题默认显示，设为 `false` 可隐藏） |
 | `window.ForceUseSvgFlag` | 是否使用 SVG 圆形国旗（默认启用，图标随主题本地打包、不请求外部 CDN；设为 `false` 改用系统 emoji 国旗） |
 
 ---
@@ -332,7 +332,7 @@ React 19 · TypeScript · Vite 8 · Tailwind CSS 4 · TanStack Query · Recharts
 | --- | --- |
 | `WS /api/v1/ws/server` | 实时状态流 |
 | `GET /api/v1/server-group` | 服务器分组 |
-| `GET /api/v1/service` | 服务可用性 + 周期流量 |
+| `GET /api/v1/service` | 服务可用性 |
 | `GET /api/v1/server/{id}/service` | 单机 ping 监控 |
 | `GET /api/v1/server/{id}/metrics` | TSDB 历史指标（v2） |
 | `GET /api/v1/setting` | 站点配置 / 版本 / tsdb 开关 |

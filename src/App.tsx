@@ -65,7 +65,7 @@ export default function App() {
   // theme-color 跟随明暗主题(移动端地址栏)
   useEffect(() => {
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    if (meta) meta.content = resolved === "dark" ? "#131316" : "#fbfbfa";
+    if (meta) meta.content = resolved === "dark" ? "#211f1a" : "#f8f7f2";
   }, [resolved]);
 
   // 整体健康状态驱动 favicon 颜色
@@ -86,7 +86,6 @@ export default function App() {
 
   return (
     <div className="flex min-h-svh flex-col">
-      <div className="ambient" aria-hidden />
       <Nav siteName={siteName} />
       <ConnectionBanner />
       <main

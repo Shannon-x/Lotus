@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/lotus.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#09090b" />
+    <meta name="theme-color" content="#f8f7f2" />
     <title>Lotus · Nezha Monitoring</title>
     <script>
       // 在 React 挂载前检测系统主题，避免亮色闪烁 (FOUC)
@@ -16,7 +16,7 @@
             window.matchMedia("(prefers-color-scheme: dark)").matches);
         if (dark) document.documentElement.classList.add("dark");
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.content = dark ? "#131316" : "#fbfbfa";
+        if (meta) meta.content = dark ? "#211f1a" : "#f8f7f2";
       })();
     </script>
   </head>

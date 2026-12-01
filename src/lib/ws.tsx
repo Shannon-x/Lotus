@@ -119,11 +119,13 @@ export function WSProvider({ children }: { children: ReactNode }) {
       ws.current = socket;
 
       socket.onopen = () => {
+        if (disposed) return;
         retries.current = 0;
         setConnected(true);
       };
 
       socket.onmessage = (event) => {
+        if (disposed) return;
         try {
           const raw = JSON.parse(event.data) as WSResponse;
           const data: WSResponse = {
@@ -149,9 +151,10 @@ export function WSProvider({ children }: { children: ReactNode }) {
       };
 
       socket.onclose = () => {
+        if (disposed) return;
         setConnected(false);
         ws.current = null;
-        if (!disposed && retries.current < 60) {
+        if (retries.current < 60) {
           retries.current += 1;
           retryTimer.current = setTimeout(connect, 3000);
         }

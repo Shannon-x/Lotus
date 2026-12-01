@@ -50,12 +50,12 @@ export function Nav({ siteName }: { siteName: string }) {
     );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/75 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-line-strong bg-bg">
       <div className="mx-auto flex max-w-screen-xl flex-wrap items-center gap-x-2 px-4 sm:h-14 sm:flex-nowrap sm:px-6">
         <Link to="/" className="flex min-w-0 shrink-0 items-center gap-2.5 max-sm:h-12">
-          <LotusMark className="size-6 shrink-0 text-accent" />
+          <LotusMark className="size-7 shrink-0 text-accent" />
           <div className="flex min-w-0 items-baseline gap-2">
-            <span className="max-w-36 truncate text-[15px] font-semibold tracking-tight sm:max-w-none">
+            <span className="max-w-40 truncate font-display text-[25px] leading-none tracking-tight sm:max-w-none">
               {siteName}
             </span>
             {window.CustomDesc && (

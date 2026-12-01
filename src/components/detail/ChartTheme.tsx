@@ -104,14 +104,14 @@ export function ChartTooltip({
 
 /** 多序列调色板(ping 监控等) */
 export const SERIES_COLORS = [
-  "oklch(0.70 0.14 240)",
-  "oklch(0.72 0.17 162)",
-  "oklch(0.68 0.16 12)",
-  "oklch(0.76 0.13 75)",
-  "oklch(0.68 0.14 295)",
-  "oklch(0.72 0.13 195)",
-  "oklch(0.65 0.15 330)",
-  "oklch(0.75 0.12 120)",
-  "oklch(0.62 0.13 270)",
-  "oklch(0.70 0.15 45)",
+  "var(--lt-in)",
+  "var(--lt-out)",
+  "var(--lt-olive)",
+  "var(--lt-accent)",
+  "var(--lt-warn)",
+  "light-dark(#746084, #c6a7d6)",
+  "light-dark(#516b88, #a2bad8)",
+  "light-dark(#97596a, #d39ea9)",
+  "light-dark(#697749, #b6c899)",
+  "light-dark(#88765c, #cbb799)",
 ];

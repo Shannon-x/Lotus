@@ -2,15 +2,16 @@ import {
   ArrowDown,
   ArrowUp,
   Calendar,
+  ChevronDown,
+  ChevronsUpDown,
+  ChevronUp,
   Clock,
-  Cpu,
   HardDrive,
-  MemoryStick,
-  Repeat,
 } from "lucide-react";
-import { memo, type ReactNode, useMemo } from "react";
+import { memo, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useI18n } from "@/lib/i18n";
+import { type SortDirection, type SortKey, sortLabels } from "@/lib/serverSort";
 import {
   billingDaysLeft,
   cn,
@@ -19,23 +20,84 @@ import {
   formatBytes,
   formatExpiryParts,
   formatSpeed,
-  formatUptimeParts,
+  formatUptime,
   memPercent,
   parsePublicNote,
   platformName,
 } from "@/lib/utils";
-import type { NezhaServer, ServerCycleInfo } from "@/types/nezha";
+import type { NezhaServer } from "@/types/nezha";
 import { Flag } from "./Flag";
 import { OsIcon } from "./OsIcon";
-import { METER_TONE, SegmentedBar, usageFill } from "./UsageBar";
+import { SegmentedBar, usageFill } from "./UsageBar";
+import "./ServerRow.css";
+
+interface HeaderProps {
+  sort: SortKey;
+  direction: SortDirection;
+  onSort: (key: SortKey, direction: SortDirection) => void;
+}
+
+export function ServerRowHeader({ sort, direction, onSort }: HeaderProps) {
+  const { t } = useI18n();
+  const showTransfer = window.ShowNetTransfer !== false;
+  const columns: { key: SortKey; label: string; secondary?: string }[] = [
+    { key: "cpu", label: "CPU" },
+    { key: "mem", label: t("memory") },
+    { key: "load", label: t("load1m") },
+    { key: "upload", label: t("netOut"), secondary: showTransfer ? t("totalUpload") : undefined },
+    {
+      key: "download",
+      label: t("netIn"),
+      secondary: showTransfer ? t("totalDownload") : undefined,
+    },
+    { key: "traffic", label: t("totalTransfer") },
+  ];
+  return (
+    <div className={cn("fleet-grid fleet-head", !showTransfer && "fleet-no-transfer")}>
+      <span>{t("serverLabel")}</span>
+      {columns.map(({ key, label, secondary }) => {
+        if (!showTransfer && key === "traffic") return null;
+        const active = sort === key;
+        const next = active && direction === "desc" ? "asc" : "desc";
+        const Indicator = active ? (direction === "asc" ? ChevronUp : ChevronDown) : ChevronsUpDown;
+        const action = `${t(sortLabels[key])} · ${t(next === "asc" ? "sortAscending" : "sortDescending")}`;
+        return (
+          <button
+            type="button"
+            key={key}
+            onClick={() => onSort(key, next)}
+            aria-label={action}
+            aria-pressed={active}
+            title={action}
+            className={cn(
+              "group/head w-fit max-w-full cursor-pointer rounded text-left hover:text-accent focus-visible:text-accent",
+              active && "text-accent",
+            )}
+          >
+            <span className="inline-flex items-center gap-1">
+              {label}
+              <Indicator
+                aria-hidden
+                size={11}
+                strokeWidth={2.25}
+                className={cn("shrink-0", !active && "text-faint")}
+              />
+            </span>
+            {secondary && (
+              <span className="block text-[10px] font-normal text-muted">{secondary}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 interface ServerRowProps {
   server: NezhaServer;
   online: boolean;
   index?: number;
   animateIn?: boolean;
-  /** 该服务器的周期流量(后端实测,需面板配 transfer_*_cycle 告警规则) */
-  cycle?: ServerCycleInfo;
 }
 
 export const ServerRow = memo(function ServerRow({
@@ -43,173 +105,188 @@ export const ServerRow = memo(function ServerRow({
   online,
   index = 0,
   animateIn = false,
-  cycle,
 }: ServerRowProps) {
   const { t, lang } = useI18n();
-
+  const { state, host } = server;
   const note = useMemo(() => parsePublicNote(server.public_note), [server.public_note]);
   const daysLeft = billingDaysLeft(note?.billingDataMod);
-  const routeTag = note?.planDataMod?.networkRoute;
   const expiry = formatExpiryParts(daysLeft, lang);
-  const uptime = formatUptimeParts(server.state.uptime, lang);
-
-  const cyclePct = cycle && cycle.max > 0 ? Math.min((cycle.used / cycle.max) * 100, 100) : null;
-  const cycleColor =
-    cyclePct === null ? "var(--color-muted)" : usageFill(cyclePct, "var(--color-muted)");
-  const cycleTitle = cycle
-    ? `${t("cycleTransfer")} · ${cycle.cycleName} · ${formatBytes(cycle.used)} / ${formatBytes(cycle.max)} · ${t("nextReset")} ${new Date(cycle.to).toLocaleDateString()}`
-    : undefined;
-
-  const upSpeed = server.state.net_out_speed;
-  const downSpeed = server.state.net_in_speed;
-  const isActive = upSpeed + downSpeed > 1024;
-  const netState = !online ? "offline" : isActive ? "live" : "idle";
-  const netConfig = {
-    live: { color: "var(--color-up)", label: t("netLive"), animate: true },
-    idle: { color: "var(--color-faint)", label: t("netIdle"), animate: false },
-    offline: { color: "var(--color-down)", label: t("offline"), animate: false },
-  }[netState];
+  const route = note?.planDataMod?.networkRoute;
+  const showTransfer = window.ShowNetTransfer !== false;
+  const hasTotals =
+    Number.isFinite(state.net_in_transfer) && Number.isFinite(state.net_out_transfer);
 
   return (
     <Link
       to={`/server/${server.id}`}
       className={cn(
-        "card card-hover group flex flex-col gap-3 p-3.5 md:grid md:grid-cols-12 md:items-center md:gap-4 md:py-2.5",
+        "fleet-grid fleet-row group",
+        !showTransfer && "fleet-no-transfer",
         animateIn && "fade-up",
-        !online && "saturate-50 [&_.dim-offline]:opacity-55",
       )}
       style={animateIn ? { animationDelay: `${Math.min(index, 16) * 30}ms` } : undefined}
     >
-      {/* 身份:国旗 + 状态点 + 名称 + 系统 (col-span-4) */}
-      <div className="flex min-w-0 items-center gap-3 md:col-span-4">
-        <Flag code={server.country_code} className="shrink-0 text-[15px]" />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex items-center gap-1.5">
-            <span className={cn("size-1.5 shrink-0 rounded-full", online ? "bg-up" : "bg-down")} />
-            <h3 className="min-w-0 truncate text-[13.5px] font-semibold tracking-tight text-fg transition-colors group-hover:text-accent">
-              {server.name}
-            </h3>
-            {routeTag && (
-              <span className="shrink-0 rounded-[4px] border border-accent/25 bg-accent/10 px-1.5 py-0.5 font-mono text-[9.5px] font-medium leading-none text-accent">
-                {routeTag}
+      <div className="fleet-identity flex min-w-0 items-center gap-2.5">
+        <span className="relative flex shrink-0">
+          <Flag code={server.country_code} className="text-[20px]" />
+          <span
+            role="img"
+            aria-label={t(online ? "online" : "offline")}
+            title={t(online ? "online" : "offline")}
+            className={cn(
+              "absolute -right-0.5 -bottom-0.5 size-2 rounded-full ring-2 ring-surface",
+              online ? "bg-up" : "bg-down",
+            )}
+          />
+        </span>
+        <div className="min-w-0">
+          <h3 className="fleet-name truncate group-hover:text-accent" title={server.name}>
+            {server.name}
+          </h3>
+          <div className="mt-0.5 flex items-center gap-1 text-[10px] text-muted">
+            {!online && <span className="shrink-0 text-down">{t("offline")}</span>}
+            <OsIcon platform={host.platform} className="size-2.5 shrink-0" />
+            <span className="truncate" title={`${platformName(host.platform)} · ${host.arch}`}>
+              {platformName(host.platform)}
+              {route && ` · ${route}`}
+            </span>
+          </div>
+          <div className="tnum mt-0.5 flex flex-wrap items-center gap-x-2 text-[10px] text-muted">
+            {online && (
+              <span className="inline-flex items-center gap-1" title={t("uptime")}>
+                <Clock size={10} />
+                <span className="sr-only">{t("uptime")} </span>
+                {formatUptime(state.uptime, lang)}
+              </span>
+            )}
+            {daysLeft != null && (
+              <span
+                className="inline-flex items-center gap-1"
+                title={t("expiry")}
+                style={daysLeft <= 30 ? { color: expireHeatColor(daysLeft) } : undefined}
+              >
+                <Calendar size={10} />
+                <span className="sr-only">{t("expiry")} </span>
+                {expiry.value}
+                {expiry.unit}
               </span>
             )}
           </div>
-          <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-muted">
-            <OsIcon platform={server.host.platform} className="size-2.5 shrink-0 opacity-85" />
-            <span className="truncate">
-              {platformName(server.host.platform)}
-              {server.host.arch ? <span className="text-faint"> · {server.host.arch}</span> : ""}
-            </span>
-          </div>
         </div>
       </div>
 
-      {/* 指标:CPU / 内存 / 磁盘 (col-span-3) */}
-      <div className="dim-offline flex items-center gap-3 md:col-span-3">
-        <MiniMetric icon={<Cpu size={10.5} strokeWidth={2.2} />} percent={server.state.cpu} />
-        <MiniMetric
-          icon={<MemoryStick size={10.5} strokeWidth={2.2} />}
-          percent={memPercent(server)}
-        />
-        <MiniMetric
-          icon={<HardDrive size={10.5} strokeWidth={2.2} />}
-          percent={diskPercent(server)}
-        />
-      </div>
-
-      {/* 网络:速率 + 实时指示灯 (col-span-3) */}
-      <div className="dim-offline flex items-center justify-between gap-3 md:col-span-3">
-        <div className="tnum flex items-center gap-2.5 font-mono text-[11px] text-fg-2">
-          <span className="inline-flex items-center gap-1">
-            <ArrowUp size={11} strokeWidth={2.4} className="text-c-out" />
-            {formatSpeed(upSpeed)}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <ArrowDown size={11} strokeWidth={2.4} className="text-c-in" />
-            {formatSpeed(downSpeed)}
-          </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-2.5">
-          {cyclePct !== null && (
-            <span
-              className="tnum hidden items-center gap-1 font-mono text-[9.5px] font-medium xl:inline-flex"
-              style={{ color: cycleColor }}
-              title={cycleTitle}
-            >
-              <Repeat size={9} strokeWidth={2.2} />
-              {cyclePct.toFixed(0)}%
-            </span>
-          )}
+      <ResourceCell label="CPU" percent={online ? state.cpu : undefined} />
+      <ResourceCell
+        label={t("memory")}
+        percent={
+          online && host.mem_total > 0 && Number.isFinite(state.mem_used)
+            ? memPercent(server)
+            : undefined
+        }
+        detail={
+          online && host.mem_total > 0
+            ? `${formatBytes(state.mem_used)} / ${formatBytes(host.mem_total)}`
+            : undefined
+        }
+      />
+      <div className="fleet-resource min-w-0">
+        <span className="fleet-label">{t("load1m")}</span>
+        <span className="fleet-number">
+          {online && Number.isFinite(state.load_1) ? state.load_1.toFixed(2) : "—"}
+        </span>
+        {online && host.disk_total > 0 && (
           <span
-            className="inline-flex items-center gap-1.5 text-[10px] font-medium"
-            style={{ color: netConfig.color }}
+            className="tnum mt-1 inline-flex items-center gap-1 font-mono text-[10px] text-muted"
+            title={`${t("disk")} · ${formatBytes(state.disk_used)} / ${formatBytes(host.disk_total)}`}
           >
-            <span
-              className={cn("size-1.5 rounded-full bg-current", netConfig.animate && "live-dot")}
-            />
-            <span className="hidden lg:inline">{netConfig.label}</span>
+            <HardDrive size={10} />
+            <span className="font-sans">{t("disk")}</span>
+            {diskPercent(server).toFixed(0)}%
+          </span>
+        )}
+      </div>
+      <RateCell
+        direction="up"
+        speed={online ? state.net_out_speed : undefined}
+        transfer={showTransfer ? state.net_out_transfer : undefined}
+      />
+      <RateCell
+        direction="down"
+        speed={online ? state.net_in_speed : undefined}
+        transfer={showTransfer ? state.net_in_transfer : undefined}
+      />
+      {showTransfer && (
+        <div className="fleet-total min-w-0">
+          <span className="fleet-label">{t("totalTransfer")}</span>
+          <span className="fleet-number">
+            {hasTotals ? formatBytes(state.net_out_transfer + state.net_in_transfer) : "—"}
           </span>
         </div>
-      </div>
-
-      {/* 在线 / 到期 (col-span-2) */}
-      <div className="flex items-center justify-between gap-3 md:col-span-2 md:justify-end">
-        <RowStat
-          icon={<Clock size={11} strokeWidth={2} />}
-          value={online ? uptime.value : "—"}
-          unit={online ? uptime.unit : ""}
-        />
-        <span className="h-3.5 w-px bg-line" aria-hidden />
-        <RowStat
-          icon={<Calendar size={11} strokeWidth={2} />}
-          value={expiry.value}
-          unit={expiry.unit}
-          color={daysLeft != null && daysLeft <= 30 ? expireHeatColor(daysLeft) : undefined}
-        />
-      </div>
+      )}
     </Link>
   );
 });
 
-function MiniMetric({ icon, percent }: { icon: ReactNode; percent: number }) {
-  const p = Math.min(Math.max(percent, 0), 100);
-  const fill = usageFill(p);
-  const alert = fill !== METER_TONE;
+function RateCell({
+  direction,
+  speed,
+  transfer,
+}: {
+  direction: "up" | "down";
+  speed?: number;
+  transfer?: number;
+}) {
+  const { t } = useI18n();
+  const up = direction === "up";
+  const totalLabel = t(up ? "totalUpload" : "totalDownload");
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-1">
-      <div className="flex items-center justify-between gap-1">
-        <span className="shrink-0 text-muted" style={alert ? { color: fill } : undefined}>
-          {icon}
+    <div className="fleet-rate min-w-0">
+      <span className="fleet-label">{t(up ? "netOut" : "netIn")}</span>
+      <span className="fleet-number">
+        {speed != null && Number.isFinite(speed) ? formatSpeed(speed) : "—"}
+      </span>
+      {transfer != null && Number.isFinite(transfer) && (
+        <span className="fleet-subvalue" title={totalLabel}>
+          {up ? (
+            <ArrowUp size={11} className="text-c-out" />
+          ) : (
+            <ArrowDown size={11} className="text-c-in" />
+          )}
+          <span className="fleet-total-label">{totalLabel} </span>
+          {formatBytes(transfer)}
         </span>
-        <span className="tnum font-mono text-[10.5px] font-semibold text-fg">{p.toFixed(0)}%</span>
-      </div>
-      <SegmentedBar percent={p} fill={fill} segments={12} size="sm" />
+      )}
     </div>
   );
 }
 
-function RowStat({
-  icon,
-  value,
-  unit,
-  color,
+function ResourceCell({
+  label,
+  percent,
+  detail,
 }: {
-  icon: ReactNode;
-  value: string;
-  unit?: string;
-  color?: string;
+  label: string;
+  percent?: number;
+  detail?: string;
 }) {
+  const available = percent != null && Number.isFinite(percent);
+  const fill = available ? usageFill(percent) : "transparent";
   return (
-    <span className="inline-flex items-baseline gap-1">
-      <span className="self-center text-faint">{icon}</span>
+    <div className="fleet-resource min-w-0" title={detail}>
+      <span className="fleet-label">{label}</span>
       <span
-        className="tnum font-mono text-[11.5px] font-semibold leading-none"
-        style={{ color: color ?? "var(--color-fg-2)" }}
+        className="fleet-number"
+        style={available && Math.round(percent) >= 75 ? { color: fill } : undefined}
       >
-        {value}
-        {unit && <span className="ml-0.5 text-[9.5px] font-normal text-muted">{unit}</span>}
+        {available ? `${Math.round(percent)}%` : "—"}
       </span>
-    </span>
+      <SegmentedBar
+        className="mt-1.5 max-w-16"
+        percent={available ? percent : 0}
+        fill={fill}
+        size="sm"
+        segments={10}
+      />
+    </div>
   );
 }

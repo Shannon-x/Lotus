@@ -3,48 +3,61 @@ import { Activity, ArrowDown, ArrowUp, Globe, HardDriveDownload, Server } from "
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { useI18n } from "@/lib/i18n";
-import { cn, formatBytes, formatSpeed, isServerOnline } from "@/lib/utils";
+import { formatBytes, formatSpeed, isServerOnline } from "@/lib/utils";
 import { useNezhaWS } from "@/lib/ws";
 import { Flag } from "./Flag";
-import { SegmentedBar } from "./UsageBar";
 
 function StatCell({
   icon,
-  tone,
   label,
-  badge,
   children,
   footer,
 }: {
   icon: ReactNode;
-  tone: string;
   label: string;
-  badge?: ReactNode;
   children: ReactNode;
-  footer?: ReactNode;
+  footer: ReactNode;
 }) {
   return (
-    <div className="flex flex-col justify-between gap-2.5 px-4 py-3.5 sm:px-5 sm:py-4">
-      <div className="flex items-center justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
-          <span
-            className="flex size-4.5 shrink-0 items-center justify-center rounded-[5px]"
-            style={{
-              color: tone,
-              background: `color-mix(in oklab, ${tone} 13%, transparent)`,
-            }}
-          >
-            {icon}
-          </span>
-          {label}
-        </span>
-        {badge}
-      </div>
-      <div className="tnum font-mono text-lg font-semibold leading-none tracking-tight sm:text-xl">
+    <div className="card flex min-w-0 flex-col justify-between gap-1 px-2.5 py-2 sm:gap-2 sm:px-4 sm:py-3">
+      <dt className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
+        {icon}
+        {label}
+      </dt>
+      <dd className="tnum font-mono text-[20px] font-medium leading-tight tracking-tight text-fg sm:text-[26px]">
         {children}
-      </div>
-      {footer && <div className="pt-0.5">{footer}</div>}
+      </dd>
+      <dd className="flex min-h-4 flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] sm:gap-x-3 leading-tight text-muted">
+        {footer}
+      </dd>
     </div>
+  );
+}
+
+function NetworkBreakdown({ up, down }: { up: string; down: string }) {
+  const { t } = useI18n();
+  return (
+    <>
+      <span className="inline-flex items-center gap-1 whitespace-nowrap" title={t("upload")}>
+        <ArrowUp size={12} className="text-c-out" />
+        <span className="sr-only xl:not-sr-only">{t("upload")}</span>
+        <span className="tnum font-mono">{up}</span>
+      </span>
+      <span className="inline-flex items-center gap-1 whitespace-nowrap" title={t("download")}>
+        <ArrowDown size={12} className="text-c-in" />
+        <span className="sr-only xl:not-sr-only">{t("download")}</span>
+        <span className="tnum font-mono">{down}</span>
+      </span>
+    </>
+  );
+}
+
+function MetricTotal({ formatted }: { formatted: string }) {
+  const [value, unit] = formatted.split(" ");
+  return (
+    <span className="whitespace-nowrap">
+      {value} <span className="text-[13px] font-normal tracking-normal text-muted">{unit}</span>
+    </span>
   );
 }
 
@@ -73,10 +86,12 @@ export function StatsBar() {
     for (const s of online) {
       up += s.state.net_out_speed;
       down += s.state.net_in_speed;
+    }
+    for (const s of servers) {
       tin += s.state.net_in_transfer;
       tout += s.state.net_out_transfer;
     }
-    const onlinePct = servers.length > 0 ? (online.length / servers.length) * 100 : 100;
+    const onlinePct = servers.length > 0 ? (online.length / servers.length) * 100 : 0;
     return {
       total: servers.length,
       online: online.length,
@@ -91,119 +106,72 @@ export function StatsBar() {
     };
   }, [snapshot]);
 
-  const healthColor =
-    stats.online === stats.total
-      ? "var(--color-up)"
-      : stats.online >= stats.total / 2
-        ? "var(--color-warn)"
-        : "var(--color-down)";
-
   return (
-    <section className="card grid grid-cols-2 divide-x divide-line md:grid-cols-4 [&>*:nth-child(n+3)]:border-t [&>*:nth-child(n+3)]:border-line md:[&>*:nth-child(n+3)]:border-t-0">
+    <dl className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
       <StatCell
-        icon={<Server size={12} strokeWidth={2.2} />}
-        tone={healthColor}
+        icon={<Server size={14} />}
         label={t("online")}
-        badge={
-          <span
-            className={cn(
-              "tnum rounded-full border px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none",
-              stats.offline === 0
-                ? "border-up/25 bg-up/10 text-up"
-                : "border-warn/25 bg-warn/10 text-warn",
-            )}
-          >
-            {stats.onlinePct.toFixed(0)}%
-          </span>
-        }
         footer={
-          <SegmentedBar percent={stats.onlinePct} fill={healthColor} segments={18} size="sm" />
+          snapshot && (
+            <>
+              <span className="tnum inline-flex items-center gap-1.5">
+                <span className={`size-1.5 rounded-full ${stats.online ? "bg-up" : "bg-faint"}`} />
+                {stats.onlinePct.toFixed(0)}%
+              </span>
+              <span className={`tnum ${stats.offline > 0 ? "text-down" : ""}`}>
+                {t("offline")} {stats.offline}
+              </span>
+            </>
+          )
         }
       >
-        <span className="inline-flex items-baseline gap-1.5">
-          <span style={{ color: healthColor }}>
+        {snapshot ? (
+          <span className="inline-flex items-baseline gap-1.5">
             <NumberFlow value={stats.online} />
+            <span className="text-base font-normal text-muted">/ {stats.total}</span>
           </span>
-          <span className="text-sm font-normal text-faint">/ {stats.total}</span>
-        </span>
+        ) : (
+          "—"
+        )}
       </StatCell>
-
       <StatCell
-        icon={<Globe size={12} strokeWidth={2.2} />}
-        tone="var(--color-accent)"
+        icon={<Globe size={14} />}
         label={t("regionsLabel")}
         footer={
-          stats.topRegions.length > 0 ? (
-            <div className="flex items-center -space-x-1 overflow-hidden py-0.5">
+          stats.topRegions.length > 0 && (
+            <div className="flex items-center gap-1">
               {stats.topRegions.map((cc) => (
-                <Flag
-                  key={cc}
-                  code={cc}
-                  className="text-[13px] ring-2 ring-surface dark:ring-surface"
-                />
+                <Flag key={cc} code={cc} className="text-[12px]" />
               ))}
               {stats.regions > stats.topRegions.length && (
-                <span className="pl-2 font-mono text-[10px] text-faint">
-                  +{stats.regions - stats.topRegions.length}
-                </span>
+                <span className="font-mono">+{stats.regions - stats.topRegions.length}</span>
               )}
             </div>
-          ) : null
+          )
         }
       >
-        <NumberFlow value={stats.regions} />
+        {snapshot ? <NumberFlow value={stats.regions} /> : "—"}
       </StatCell>
-
       <StatCell
-        icon={<Activity size={12} strokeWidth={2.2} />}
-        tone="var(--color-c-in)"
+        icon={<Activity size={14} />}
         label={t("netSpeed")}
-        badge={
-          <span className="inline-flex items-center gap-1 font-mono text-[10px] text-up">
-            <span className="size-1.5 rounded-full bg-up live-dot" />
-            LIVE
-          </span>
-        }
         footer={
-          <div className="tnum flex items-center justify-between font-mono text-[10.5px] text-muted">
-            <span className="inline-flex items-center gap-1">
-              <ArrowUp size={10.5} strokeWidth={2.5} className="text-c-out" />
-              {formatSpeed(stats.up)}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <ArrowDown size={10.5} strokeWidth={2.5} className="text-c-in" />
-              {formatSpeed(stats.down)}
-            </span>
-          </div>
+          snapshot && <NetworkBreakdown up={formatSpeed(stats.up)} down={formatSpeed(stats.down)} />
         }
       >
-        <span className="text-base sm:text-lg">{formatSpeed(stats.up + stats.down)}</span>
+        {snapshot ? <MetricTotal formatted={formatSpeed(stats.up + stats.down)} /> : "—"}
       </StatCell>
-
       <StatCell
-        icon={<HardDriveDownload size={12} strokeWidth={2.2} />}
-        tone="var(--color-c-cpu)"
-        label={t("traffic")}
-        badge={
-          <span className="badge-chip rounded px-1.5 py-0.5 font-mono text-[9.5px] text-muted">
-            Σ {formatBytes(stats.tin + stats.tout)}
-          </span>
-        }
+        icon={<HardDriveDownload size={14} />}
+        label={t("totalTransfer")}
         footer={
-          <div className="tnum flex items-center justify-between font-mono text-[10.5px] text-muted">
-            <span className="inline-flex items-center gap-1">
-              <ArrowUp size={10.5} strokeWidth={2.5} className="text-c-out" />
-              {formatBytes(stats.tout)}
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <ArrowDown size={10.5} strokeWidth={2.5} className="text-c-in" />
-              {formatBytes(stats.tin)}
-            </span>
-          </div>
+          snapshot && (
+            <NetworkBreakdown up={formatBytes(stats.tout)} down={formatBytes(stats.tin)} />
+          )
         }
       >
-        <span className="text-base sm:text-lg">{formatBytes(stats.tin + stats.tout)}</span>
+        {snapshot ? <MetricTotal formatted={formatBytes(stats.tin + stats.tout)} /> : "—"}
       </StatCell>
-    </section>
+    </dl>
   );
 }

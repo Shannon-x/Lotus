@@ -1,12 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Repeat } from "lucide-react";
 import { useState } from "react";
 import { LotusMark } from "@/components/Logo";
-import { SegmentedBar } from "@/components/UsageBar";
 import { fetchService } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import { cn, formatBytes } from "@/lib/utils";
-import type { CycleTransferData, ServiceData } from "@/types/nezha";
+import { cn } from "@/lib/utils";
+import type { ServiceData } from "@/types/nezha";
 
 export default function Services() {
   const { t } = useI18n();
@@ -17,7 +15,6 @@ export default function Services() {
   });
 
   const services = Object.entries(data?.data?.services ?? {});
-  const cycles = Object.entries(data?.data?.cycle_transfer_stats ?? {});
 
   if (isLoading) {
     return (
@@ -59,7 +56,9 @@ export default function Services() {
     <div className="flex flex-col gap-4 pt-5">
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
-          <h2 className="text-sm font-semibold tracking-tight">{t("serviceUptime")}</h2>
+          <h1 className="font-display text-[28px] leading-tight tracking-tight sm:text-[36px]">
+            {t("serviceUptime")}
+          </h1>
           <span className="font-mono text-[10px] uppercase tracking-wider text-faint">
             {t("days30")}
           </span>
@@ -80,17 +79,6 @@ export default function Services() {
           </div>
         )}
       </section>
-
-      {cycles.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-sm font-semibold tracking-tight">{t("cycleTransfer")}</h2>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            {cycles.map(([id, cycle]) => (
-              <CycleCard key={id} cycle={cycle} />
-            ))}
-          </div>
-        </section>
-      )}
     </div>
   );
 }
@@ -173,59 +161,6 @@ function ServiceRow({ service }: { service: ServiceData }) {
             : `${dayLabel(picked)} · ${t("availability")} ${(sel.ratio * 100).toFixed(2)}% · ${t("avgDelay")} ${sel.delay.toFixed(0)} ms`
           : t("days30")}
       </p>
-    </div>
-  );
-}
-
-function CycleCard({ cycle }: { cycle: CycleTransferData }) {
-  const { t } = useI18n();
-  const serverIds = Object.keys(cycle.server_name ?? {});
-
-  return (
-    <div className="card flex flex-col gap-3 p-4">
-      {/* flex-wrap 防止窄屏标题与日期挤压重叠 */}
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <h3 className="flex min-w-0 items-center gap-1.5 truncate text-[13px] font-semibold">
-          <Repeat size={12.5} className="shrink-0 text-c-cpu" />
-          <span className="truncate">{cycle.name}</span>
-        </h3>
-        <span className="badge-chip tnum shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] text-muted">
-          {new Date(cycle.from).toLocaleDateString()} → {new Date(cycle.to).toLocaleDateString()}
-        </span>
-      </div>
-      <div className="card-well flex flex-col gap-3 p-3">
-        {serverIds.map((sid) => {
-          const used = cycle.transfer?.[sid] ?? 0;
-          const max = cycle.max || 1;
-          const pct = Math.min((used / max) * 100, 100);
-          const fill =
-            pct >= 90
-              ? "var(--color-down)"
-              : pct >= 75
-                ? "var(--color-warn)"
-                : "var(--color-c-cpu)";
-          return (
-            <div key={sid} className="flex flex-col gap-1.5">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-[11.5px] font-medium text-fg">
-                  {cycle.server_name[sid]}
-                </span>
-                <span className="tnum shrink-0 font-mono text-[10.5px] font-medium text-fg-2">
-                  {formatBytes(used)}{" "}
-                  <span className="font-normal text-faint">/ {formatBytes(max)}</span>{" "}
-                  <span className="text-muted">({pct.toFixed(0)}%)</span>
-                </span>
-              </div>
-              <SegmentedBar percent={pct} fill={fill} segments={24} size="sm" />
-            </div>
-          );
-        })}
-      </div>
-      {cycle.to && (
-        <p className="font-mono text-[10.5px] text-faint">
-          {t("nextReset")}: {new Date(cycle.to).toLocaleDateString()}
-        </p>
-      )}
     </div>
   );
 }

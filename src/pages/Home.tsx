@@ -1,5 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowUpDown, Check, LayoutGrid, List, Search, X } from "lucide-react";
+import {
+  ArrowDownWideNarrow,
+  ArrowUpDown,
+  ArrowUpNarrowWide,
+  Check,
+  LayoutGrid,
+  List,
+  Search,
+  X,
+} from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   useDeferredValue,
@@ -11,22 +20,28 @@ import {
 import { LotusMark } from "@/components/Logo";
 import { Segmented } from "@/components/Segmented";
 import { ServerCard } from "@/components/ServerCard";
-import { ServerRow } from "@/components/ServerRow";
+import { ServerRow, ServerRowHeader } from "@/components/ServerRow";
 import { StatsBar } from "@/components/StatsBar";
 import { fetchServerGroups } from "@/lib/api";
-import { useCycleTransferMap } from "@/lib/cycle";
 import { useI18n } from "@/lib/i18n";
-import { cn, isServerOnline, memPercent } from "@/lib/utils";
+import { type SortDirection, type SortKey, sortLabels, sortServers } from "@/lib/serverSort";
+import { cn, isServerOnline } from "@/lib/utils";
 import { useNezhaWS } from "@/lib/ws";
 
-type SortKey = "default" | "cpu" | "mem" | "traffic" | "uptime";
+const sortOptions = Object.keys(sortLabels) as SortKey[];
 
 export default function Home() {
   const { snapshot } = useNezhaWS();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [groupId, setGroupId] = useState<number | null>(null);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<SortKey>("default");
+  const [sort, setSort] = useState<SortKey>(() => {
+    const saved = localStorage.getItem("lotus-server-sort");
+    return sortOptions.find((key) => key === saved) ?? "default";
+  });
+  const [direction, setDirection] = useState<SortDirection>(() =>
+    localStorage.getItem("lotus-sort-direction") === "asc" ? "asc" : "desc",
+  );
   const [sortOpen, setSortOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const sortMenuRef = useRef<HTMLDivElement>(null);
@@ -130,10 +145,6 @@ export default function Home() {
   const groups = groupsData?.data ?? [];
   const servers = snapshot?.servers ?? [];
   const now = snapshot?.now ?? Date.now();
-  const showTransfer = window.ShowNetTransfer !== false;
-
-  // 周期流量(后端实测,需面板配 transfer_*_cycle 告警规则)
-  const cycleMap = useCycleTransferMap();
 
   // 统一卡片各区高度:只要存在带套餐标签的卡片,所有卡片都预留标签行,消除高度参差
   const reserveTags = useMemo(() => {
@@ -170,48 +181,39 @@ export default function Home() {
           s.host.platform.toLowerCase().includes(q),
       );
     }
-    const arr = [...list];
-    switch (sort) {
-      case "cpu":
-        arr.sort((a, b) => b.state.cpu - a.state.cpu);
-        break;
-      case "mem":
-        arr.sort((a, b) => memPercent(b) - memPercent(a));
-        break;
-      case "traffic":
-        arr.sort(
-          (a, b) =>
-            b.state.net_in_transfer +
-            b.state.net_out_transfer -
-            (a.state.net_in_transfer + a.state.net_out_transfer),
-        );
-        break;
-      case "uptime":
-        arr.sort((a, b) => b.state.uptime - a.state.uptime);
-        break;
-      default:
-        // 在线优先,其余保持面板顺序
-        arr.sort((a, b) => Number(isServerOnline(now, b)) - Number(isServerOnline(now, a)));
-    }
-    return arr;
-  }, [servers, groups, groupId, deferredQuery, sort, now]);
+    return sortServers(list, sort, direction, now);
+  }, [servers, groups, groupId, deferredQuery, sort, direction, now]);
 
-  const sortOptions: { key: SortKey; label: string }[] = [
-    { key: "default", label: t("sortDefault") },
-    { key: "cpu", label: t("sortCpu") },
-    { key: "mem", label: t("sortMem") },
-    { key: "traffic", label: t("sortTraffic") },
-    { key: "uptime", label: t("sortUptime") },
-  ];
+  function applySort(key: SortKey, nextDirection: SortDirection) {
+    setSort(key);
+    setDirection(nextDirection);
+    localStorage.setItem("lotus-server-sort", key);
+    localStorage.setItem("lotus-sort-direction", nextDirection);
+  }
 
-  const currentSortLabel = sortOptions.find((o) => o.key === sort)?.label ?? t("sortDefault");
+  const currentSortLabel = t(sortLabels[sort]);
+  const directionLabel = t(direction === "desc" ? "sortDescending" : "sortAscending");
+  const nextDirectionLabel = t(direction === "desc" ? "sortAscending" : "sortDescending");
 
   return (
-    <div className="flex flex-col gap-4 pt-5">
+    <div className="flex flex-col gap-3.5 pt-4 sm:gap-4 sm:pt-6">
+      <header className="flex items-baseline justify-between gap-3">
+        <h1 className="font-[family-name:var(--font-display)] text-[28px] font-semibold leading-tight tracking-tight text-fg sm:text-[36px]">
+          {t("nodeOverview")}
+        </h1>
+        {snapshot && (
+          <p className="flex items-baseline gap-1.5 text-[11px] text-muted">
+            {t("lastActive")}
+            <time dateTime={new Date(now).toISOString()} className="tnum font-mono text-fg-2">
+              {new Date(now).toLocaleTimeString(lang, { hour12: false })}
+            </time>
+          </p>
+        )}
+      </header>
       <StatsBar />
 
       {/* 工具栏:分组胶囊槽 + 搜索 + 自定义排序菜单 + 视图切换(严格对齐 32px 高度) */}
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
         <div className="no-scrollbar -mx-4 flex min-w-0 items-center gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0">
           <Segmented<number | "all">
             label={t("groupFilter")}
@@ -240,7 +242,7 @@ export default function Home() {
 
         <div className="flex shrink-0 items-center gap-2">
           {/* 搜索框:支持 "/" 快捷键聚焦与一键清除 */}
-          <div className="relative min-w-0 flex-1 sm:flex-none">
+          <div className="relative min-w-0 flex-1 md:flex-none">
             <Search
               size={13}
               strokeWidth={2}
@@ -251,7 +253,7 @@ export default function Home() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("searchPlaceholder")}
-              className="h-8 w-full rounded-lg border border-line bg-surface pl-8 pr-7 text-xs text-fg shadow-2xs outline-none transition-colors placeholder:text-faint focus:border-line-strong sm:w-52"
+              className="h-8 w-full rounded-lg border border-line bg-surface pl-8 pr-7 text-xs text-fg shadow-2xs outline-none transition-colors placeholder:text-faint focus:border-line-strong md:w-40 lg:w-52"
             />
             {query ? (
               <button
@@ -273,13 +275,17 @@ export default function Home() {
           </div>
 
           {/* 排序菜单:打开时焦点落在当前项,方向键移动,Esc 关闭并把焦点还给按钮 */}
-          <div ref={sortMenuRef} className="relative shrink-0">
+          <div ref={sortMenuRef} className="relative flex shrink-0 items-center">
             <button
               ref={sortButtonRef}
               type="button"
               aria-haspopup="menu"
               aria-expanded={sortOpen}
-              aria-label={`${t("sortBy")}: ${currentSortLabel}`}
+              aria-label={
+                sort === "default"
+                  ? t("sortBy")
+                  : `${t("sortBy")}: ${currentSortLabel} · ${directionLabel}`
+              }
               onClick={() => setSortOpen((v) => !v)}
               onKeyDown={(e) => {
                 if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -290,32 +296,51 @@ export default function Home() {
               className={cn(
                 "flex h-8 items-center gap-1.5 rounded-lg border bg-surface px-2.5 text-xs font-medium shadow-2xs transition-colors",
                 sort !== "default"
-                  ? "border-accent/35 text-accent"
+                  ? "rounded-r-none border-accent/35 text-accent"
                   : "border-line text-fg-2 hover:border-line-strong hover:text-fg",
               )}
             >
               <ArrowUpDown size={12} strokeWidth={2} className="text-muted" />
               <span>{currentSortLabel}</span>
             </button>
+            {sort !== "default" && (
+              <button
+                type="button"
+                aria-label={`${currentSortLabel} · ${nextDirectionLabel}`}
+                title={`${directionLabel} → ${nextDirectionLabel}`}
+                onClick={() => {
+                  const next = direction === "desc" ? "asc" : "desc";
+                  applySort(sort, next);
+                  setSortOpen(false);
+                }}
+                className="flex h-8 w-7 items-center justify-center rounded-r-lg border border-l-0 border-accent/35 bg-surface text-accent shadow-2xs hover:bg-surface-inset"
+              >
+                {direction === "desc" ? (
+                  <ArrowDownWideNarrow size={14} />
+                ) : (
+                  <ArrowUpNarrowWide size={14} />
+                )}
+              </button>
+            )}
             {sortOpen && (
               <div
                 ref={sortListRef}
                 role="menu"
                 aria-label={t("sortBy")}
                 onKeyDown={onSortMenuKeyDown}
-                className="card pop-in absolute right-0 top-[calc(100%+6px)] z-30 min-w-[136px] !rounded-xl p-1 shadow-xl"
+                className="card pop-in absolute right-0 top-[calc(100%+6px)] z-30 max-h-[65vh] min-w-[152px] overflow-y-auto !rounded-xl p-1 shadow-xl"
               >
-                {sortOptions.map((o) => {
-                  const active = sort === o.key;
+                {sortOptions.map((key) => {
+                  const active = sort === key;
                   return (
                     <button
-                      key={o.key}
+                      key={key}
                       type="button"
                       role="menuitemradio"
                       aria-checked={active}
                       tabIndex={-1}
                       onClick={() => {
-                        setSort(o.key);
+                        applySort(key, direction);
                         closeSortMenu();
                       }}
                       className={cn(
@@ -325,7 +350,7 @@ export default function Home() {
                           : "text-fg-2 hover:bg-surface-inset hover:text-fg focus-visible:bg-surface-inset focus-visible:text-fg",
                       )}
                     >
-                      <span>{o.label}</span>
+                      <span>{t(sortLabels[key])}</span>
                       {active && <Check size={12} strokeWidth={2.5} />}
                     </button>
                   );
@@ -359,7 +384,7 @@ export default function Home() {
         <div
           className={cn(
             viewMode === "card"
-              ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              ? "grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
               : "flex flex-col gap-2.5",
           )}
         >
@@ -373,7 +398,7 @@ export default function Home() {
         </div>
       ) : filtered.length > 0 ? (
         viewMode === "card" ? (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
             {filtered.map((s, i) => (
               <ServerCard
                 key={s.id}
@@ -382,13 +407,12 @@ export default function Home() {
                 index={i}
                 animateIn={!introDone.current}
                 reserveTags={reserveTags}
-                reserveTraffic={showTransfer}
-                cycle={cycleMap.get(s.id)}
               />
             ))}
           </div>
         ) : (
-          <div className="flex flex-col gap-2.5">
+          <div className="fleet-list">
+            <ServerRowHeader sort={sort} direction={direction} onSort={applySort} />
             {filtered.map((s, i) => (
               <ServerRow
                 key={s.id}
@@ -396,7 +420,6 @@ export default function Home() {
                 online={isServerOnline(now, s)}
                 index={i}
                 animateIn={!introDone.current}
-                cycle={cycleMap.get(s.id)}
               />
             ))}
           </div>
@@ -421,7 +444,7 @@ function GroupLabel({ name, count, active }: { name: string; count: number; acti
       <span
         className={cn(
           "tnum rounded px-1 py-px font-mono text-[10px] leading-none transition-colors",
-          active ? "bg-accent/12 font-semibold text-accent" : "text-faint",
+          active ? "bg-current/12 font-semibold text-inherit" : "text-muted",
         )}
       >
         {count}

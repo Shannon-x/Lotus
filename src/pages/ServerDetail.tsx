@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
+  ArrowDown,
+  ArrowUp,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -28,6 +30,7 @@ import {
   cpuCoreCount,
   diskPercent,
   formatBytes,
+  formatSpeed,
   formatUptime,
   type GpuInfo,
   gpuInfos,
@@ -95,11 +98,11 @@ function Tile({
   );
 }
 
-/** 第 9 块瓦片占满整行:逐卡利用率 + 显存(v2.3.9+,厂商不上报时省略) */
+/** 逐卡利用率与显存(v2.3.9+, 厂商不上报显存时省略) */
 function GpuTile({ gpus }: { gpus: GpuInfo[] }) {
   const { t } = useI18n();
   return (
-    <div className="col-span-2 flex min-w-0 flex-col gap-2.5 bg-surface px-4 py-3.5 sm:col-span-4 xl:col-span-8">
+    <div className="col-span-2 flex min-w-0 flex-col gap-2.5 bg-surface px-4 py-3.5 lg:col-span-4">
       <span className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
         <span
           className="flex size-4 shrink-0 items-center justify-center rounded-[4px] text-accent"
@@ -222,6 +225,7 @@ export default function ServerDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const serverId = Number(id);
+  const showTransfer = window.ShowNetTransfer !== false;
   const { snapshot } = useNezhaWS();
   const { t, lang } = useI18n();
 
@@ -350,7 +354,7 @@ export default function ServerDetail() {
 
         <div className="flex flex-wrap items-center gap-3">
           <Flag code={server.country_code} className="text-xl" />
-          <h1 className="text-xl font-semibold tracking-tight">{server.name}</h1>
+          <h1 className="font-display text-3xl leading-tight tracking-tight">{server.name}</h1>
           <span
             className={cn(
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium",
@@ -408,17 +412,20 @@ export default function ServerDetail() {
           {server.host.version && <Chip>agent v{server.host.version}</Chip>}
           {plan?.networkRoute && <Chip accent>{plan.networkRoute}</Chip>}
           {plan?.bandwidth && <Chip>{plan.bandwidth}</Chip>}
-          {plan?.trafficVol && <Chip>{plan.trafficVol}</Chip>}
+          {plan?.trafficVol && (
+            <Chip>
+              {t("planAllowance")} · {plan.trafficVol}
+            </Chip>
+          )}
           {plan?.IPv4 === "1" && <Chip>IPv4</Chip>}
           {plan?.IPv6 === "1" && <Chip>IPv6</Chip>}
           {plan?.extra && <Chip>{plan.extra}</Chip>}
         </div>
       </div>
 
-      {/* 实时指标瓦片:gap-px 露出底层线色,天然形成精密网格,含微型分段进度条 */}
       <section
         className={cn(
-          "card grid grid-cols-2 gap-px overflow-hidden !bg-line p-0 sm:grid-cols-4 xl:grid-cols-8",
+          "card grid grid-cols-2 gap-px overflow-hidden !bg-line p-0 lg:grid-cols-4",
           !online && "opacity-75 saturate-50",
         )}
       >
@@ -439,6 +446,68 @@ export default function ServerDetail() {
           sub={`${formatBytes(server.state.mem_used)} / ${formatBytes(server.host.mem_total)}`}
         />
         <Tile
+          icon={<Gauge size={10.5} strokeWidth={2.2} />}
+          label={t("load1m")}
+          value={server.state.load_1.toFixed(2)}
+          percent={loadPct}
+          tone="var(--color-accent)"
+          sub={`5m ${server.state.load_5.toFixed(2)} · 15m ${server.state.load_15.toFixed(2)}`}
+          accent={loadAccent}
+        />
+        <Tile
+          icon={<HardDrive size={10.5} strokeWidth={2.2} />}
+          label={t("disk")}
+          value={`${diskPercent(server).toFixed(1)}%`}
+          percent={diskPercent(server)}
+          tone="var(--color-c-disk)"
+          sub={`${formatBytes(server.state.disk_used)} / ${formatBytes(server.host.disk_total)}`}
+        />
+      </section>
+
+      <section
+        aria-label={t("netSpeed")}
+        className="card grid grid-cols-2 gap-px overflow-hidden !bg-line p-0 lg:auto-cols-fr lg:grid-flow-col lg:grid-cols-none"
+      >
+        <Tile
+          icon={<ArrowUp size={11} />}
+          label={t("netOut")}
+          value={online ? formatSpeed(server.state.net_out_speed) : "—"}
+          tone="var(--color-c-out)"
+          sub={
+            showTransfer
+              ? `${t("totalUpload")} ${formatBytes(server.state.net_out_transfer)}`
+              : undefined
+          }
+        />
+        <Tile
+          icon={<ArrowDown size={11} />}
+          label={t("netIn")}
+          value={online ? formatSpeed(server.state.net_in_speed) : "—"}
+          tone="var(--color-c-in)"
+          sub={
+            showTransfer
+              ? `${t("totalDownload")} ${formatBytes(server.state.net_in_transfer)}`
+              : undefined
+          }
+        />
+        {showTransfer && (
+          <Tile
+            icon={<Network size={11} />}
+            label={t("totalTransfer")}
+            value={formatBytes(server.state.net_out_transfer + server.state.net_in_transfer)}
+            className="col-span-2 lg:col-span-1"
+            sub={lang === "zh-CN" ? "上行 + 下行" : "Upload + download"}
+          />
+        )}
+      </section>
+
+      <section
+        className={cn(
+          "card grid grid-cols-2 gap-px overflow-hidden !bg-line p-0 lg:grid-cols-4",
+          !online && "opacity-75 saturate-50",
+        )}
+      >
+        <Tile
           icon={<Layers size={10.5} strokeWidth={2.2} />}
           label={t("swap")}
           value={swapPct !== undefined ? `${swapPct.toFixed(1)}%` : "—"}
@@ -451,23 +520,6 @@ export default function ServerDetail() {
                 ? "未启用交换分区"
                 : "Swap disabled"
           }
-        />
-        <Tile
-          icon={<HardDrive size={10.5} strokeWidth={2.2} />}
-          label={t("disk")}
-          value={`${diskPercent(server).toFixed(1)}%`}
-          percent={diskPercent(server)}
-          tone="var(--color-c-disk)"
-          sub={`${formatBytes(server.state.disk_used)} / ${formatBytes(server.host.disk_total)}`}
-        />
-        <Tile
-          icon={<Gauge size={10.5} strokeWidth={2.2} />}
-          label={t("load")}
-          value={server.state.load_1.toFixed(2)}
-          percent={loadPct}
-          tone="var(--color-accent)"
-          sub={`5m ${server.state.load_5.toFixed(2)} · 15m ${server.state.load_15.toFixed(2)}`}
-          accent={loadAccent}
         />
         <Tile
           icon={<Network size={10.5} strokeWidth={2.2} />}

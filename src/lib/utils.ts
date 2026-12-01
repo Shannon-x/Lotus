@@ -63,18 +63,11 @@ export function formatOfflineDuration(lastActiveIso: string, lang: string): Valu
   return formatUptimeParts(seconds, lang);
 }
 
-/**
- * 到期剩余天数 → 连续热力色(oklch)。
- * 越临近到期越偏红,90 天以上趋于品牌绿;null 取静默灰。
- */
+/** 30 天内的到期提示，临近时从赭色渐变至主题告警红。 */
 export function expireHeatColor(daysLeft: number | null | undefined): string {
   if (daysLeft == null) return "var(--color-muted)";
-  if (daysLeft <= 0) return "oklch(0.64 0.21 25)";
-  const t = Math.min(Math.max(daysLeft / 90, 0), 1);
-  const hue = 25 + t * 137; // 红(25) → 绿(162)
-  const light = 0.64 + t * 0.06;
-  const chroma = 0.2 - t * 0.04;
-  return `oklch(${light.toFixed(3)} ${chroma.toFixed(3)} ${hue.toFixed(1)})`;
+  const warnPercent = (Math.min(30, Math.max(0, daysLeft)) / 30) * 100;
+  return `color-mix(in oklab, var(--color-warn) ${warnPercent}%, var(--color-down))`;
 }
 
 export function parseISOTimestamp(iso: string): number {

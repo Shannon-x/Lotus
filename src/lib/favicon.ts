@@ -9,7 +9,7 @@ function faviconUrl(color: string): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-/** favicon 随整体健康状态变色:正常=品牌紫 / 有离线=琥珀 / 半数以上离线=红 */
+/** favicon 随整体健康状态变色:正常=橄榄绿 / 有离线=琥珀 / 半数以上离线=红 */
 export function useHealthFavicon() {
   const { snapshot } = useNezhaWS();
 
@@ -20,10 +20,10 @@ export function useHealthFavicon() {
 
     const color =
       online === total
-        ? "#a78bfa" // 品牌紫,一切正常
+        ? "#718467" // 所有节点在线
         : online >= total / 2
-          ? "#e7b75f" // 有节点离线
-          : "#e5484d"; // 大面积故障
+          ? "#ad793f" // 有节点离线
+          : "#b15c4b"; // 大面积故障
 
     const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
     if (link) link.href = faviconUrl(color);

@@ -1,0 +1,140 @@
+.node-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 18px;
+}
+
+.node-card-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-fg);
+  font: 400 26px / 1.05 var(--font-display, Georgia, serif);
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.node-card-status {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-muted);
+  font-size: 10px;
+}
+
+.node-card-resources,
+.node-card-counters,
+.node-card-rates {
+  display: grid;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.node-card-resources,
+.node-card-counters {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.node-card dt {
+  color: var(--color-muted);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.node-card-resources {
+  margin-top: 19px;
+}
+
+.node-card-resources dd {
+  margin-block: 3px 7px;
+  font: 500 25px / 1.12 var(--font-sans);
+  letter-spacing: -0.045em;
+  white-space: nowrap;
+}
+
+.node-card-resources dd small {
+  margin-left: 2px;
+  color: var(--color-muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.node-card-meter {
+  height: 3px;
+  overflow: hidden;
+  border-radius: 1px;
+  background: var(--color-line);
+}
+
+.node-card-meter span {
+  display: block;
+  height: 100%;
+}
+
+.node-card-rates {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 18px;
+  padding-top: 13px;
+  border-top: 1px solid var(--color-line);
+}
+
+.node-card-rates dt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.node-card-rates dt svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.25px;
+}
+
+.node-card-rates dd {
+  margin-top: 3px;
+  font: 500 14px / 1.35 var(--font-mono);
+  letter-spacing: -0.035em;
+}
+
+.node-card-counters {
+  margin-top: 12px;
+  gap: 8px;
+}
+
+.node-card-counters dt {
+  font-size: 10px;
+}
+
+.node-card-counters dd {
+  margin-top: 2px;
+  color: var(--color-fg-2);
+  font: 500 12px / 1.4 var(--font-mono);
+  white-space: nowrap;
+}
+
+.node-card-foot {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.node-card-foot::before {
+  display: block;
+  height: 1px;
+  margin-bottom: 9px;
+  background: var(--color-line);
+  content: "";
+}
+
+.node-card-plan {
+  min-height: 14px;
+  margin-bottom: 6px;
+  overflow: hidden;
+  color: var(--color-muted);
+  font-size: 10px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

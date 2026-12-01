@@ -32,7 +32,7 @@ interface SegmentedProps<T extends string | number> {
 
 /**
  * 统一的分段选择器(单选):
- * - 外观:只有轨道带轮廓,选中项是一块在选项间滑动的抬高底色,不再叠加边框
+ * - 外观:只有轨道带轮廓,选中项用反白文字和滑动色块标识
  * - 语义:radiogroup / radio + aria-checked
  * - 键盘:方向键在选项间移动并选中,Home/End 跳到首尾,Tab 离开控件组
  */
@@ -130,7 +130,7 @@ export function Segmented<T extends string | number>({
         <span
           aria-hidden
           className={cn(
-            "pointer-events-none absolute inset-y-0.5 left-0 rounded-[6px] bg-surface shadow-xs dark:bg-surface-2",
+            "pointer-events-none absolute inset-y-0.5 left-0 rounded-[5px] bg-accent",
             animate &&
               "transition-[transform,width] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
           )}
@@ -161,7 +161,7 @@ export function Segmented<T extends string | number>({
               "relative z-10 flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-[6px] font-medium transition-colors",
               size === "md" ? "h-full text-xs" : "py-1 text-[11px]",
               iconOnly ? "w-7" : size === "md" ? "px-2.5" : "px-2",
-              active ? "text-fg" : "text-muted hover:text-fg-2",
+              active ? "text-bg" : "text-muted hover:text-fg-2",
               o.disabled && "cursor-not-allowed text-faint opacity-45 hover:text-faint",
               itemClassName,
             )}
