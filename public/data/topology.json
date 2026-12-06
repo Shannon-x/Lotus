@@ -1,0 +1,14 @@
+{
+  "topology_version": "east-asia-v1",
+  "nodes": [
+    { "id": "nrt", "label": "东京", "label_en": "Tokyo", "lat": 35.68, "lon": 139.76 },
+    { "id": "hkg", "label": "香港", "label_en": "Hong Kong", "lat": 22.32, "lon": 114.17 },
+    { "id": "sin", "label": "新加坡", "label_en": "Singapore", "lat": 1.35, "lon": 103.82 }
+  ],
+  "links": [
+    { "id": "nrt-hkg", "from": "nrt", "to": "hkg", "path_kind": "schematic" },
+    { "id": "hkg-nrt", "from": "hkg", "to": "nrt", "path_kind": "schematic" },
+    { "id": "hkg-sin", "from": "hkg", "to": "sin", "path_kind": "schematic" },
+    { "id": "sin-hkg", "from": "sin", "to": "hkg", "path_kind": "schematic" }
+  ]
+}

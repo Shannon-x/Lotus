@@ -40,10 +40,6 @@ run = "biome check ."
 description = "Biome 检查并自动修复"
 run = "biome check --write ."
 
-[tasks."gen:map"]
-description = "重新生成世界地图点阵数据"
-run = "node scripts/gen-world-dots.mjs"
-
 [tasks.package]
 description = "构建并打包 dist.zip,校验哪吒面板「前端管理」要求的结构"
 depends = ["build"]

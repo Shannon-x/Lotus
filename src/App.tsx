@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { ConnectionBanner } from "./components/ConnectionBanner";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -11,9 +11,11 @@ import { useI18n } from "./lib/i18n";
 import { CUSTOM_CODE_EVENT, injectCustomCode } from "./lib/inject";
 import { useTheme } from "./lib/theme";
 import Home from "./pages/Home";
-import NodeMapPage from "./pages/NodeMap";
 import ServerDetail from "./pages/ServerDetail";
 import Services from "./pages/Services";
+
+// 地理底图只在线路/节点地图路由载入。
+const NodeMapPage = lazy(() => import("./pages/NodeMap"));
 
 /** 自定义代码注入完成后翻转,驱动依赖 window.* 变量的组件刷新 */
 export function useCustomCodeReady() {
@@ -97,7 +99,21 @@ export default function App() {
             <Route path="/" element={<Home />} />
             <Route path="/server/:id" element={<ServerDetail />} />
             <Route path="/services" element={<Services />} />
-            <Route path="/map" element={<NodeMapPage />} />
+            <Route
+              path="/map"
+              element={
+                <Suspense
+                  fallback={
+                    <div
+                      className="my-8 h-64 animate-pulse rounded-lg bg-surface-inset"
+                      aria-busy="true"
+                    />
+                  }
+                >
+                  <NodeMapPage />
+                </Suspense>
+              }
+            />
           </Routes>
         </ErrorBoundary>
       </main>

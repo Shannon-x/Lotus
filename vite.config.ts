@@ -36,6 +36,10 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       proxy: {
+        "^/api/status-map\\.json(?:\\?.*)?$": {
+          target: backend,
+          changeOrigin: true,
+        },
         "/api/v1/ws": {
           target: backend,
           ws: true,

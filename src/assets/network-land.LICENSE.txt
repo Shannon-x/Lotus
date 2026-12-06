@@ -1,0 +1,10 @@
+Made with Natural Earth, 1:50m public domain map data (v5.1.2).
+https://www.naturalearthdata.com/about/terms-of-use/
+
+Source layers
+https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_50m_land.geojson
+https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_50m_admin_0_boundary_lines_land.geojson
+
+The local SVG path data uses longitude for x and negative latitude for y. Geometry
+was simplified with a 0.05-degree topology-preserving tolerance and rounded to two
+decimal places. Land includes interior rings, suitable for the even-odd fill rule.

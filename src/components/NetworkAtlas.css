@@ -1,0 +1,296 @@
+.network-atlas {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  min-width: 0;
+  height: clamp(370px, 37vw, 560px);
+  overflow: hidden;
+  background: var(--color-bg);
+  color: var(--color-fg);
+}
+
+.network-atlas[data-mode="fleet"] {
+  flex: 1 0 auto;
+  height: auto;
+  min-height: 244px;
+  aspect-ratio: 1.95;
+}
+
+.network-atlas > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.network-atlas > svg:active {
+  cursor: grabbing;
+}
+
+.atlas-land {
+  fill: color-mix(in oklab, var(--color-line) 88%, var(--color-line-strong));
+  stroke: var(--color-line-strong);
+  stroke-width: 0.8px;
+  stroke-linejoin: round;
+}
+
+.atlas-border {
+  fill: none;
+  stroke: color-mix(in oklab, var(--color-line-strong) 78%, var(--color-surface));
+  stroke-width: 0.6px;
+}
+
+.atlas-graticule,
+.atlas-places,
+.atlas-basemap,
+.atlas-mark-leaders,
+.atlas-route-motion {
+  pointer-events: none;
+}
+
+.atlas-graticule path {
+  fill: none;
+  stroke: var(--color-line-strong);
+  stroke-opacity: 0.48;
+  stroke-width: 0.6px;
+  stroke-dasharray: 1.5 3;
+}
+
+.atlas-graticule text {
+  fill: var(--color-faint);
+  font: 9px var(--font-mono);
+  letter-spacing: 0.025em;
+}
+
+.atlas-places text {
+  fill: var(--color-faint);
+  font: 400 10px var(--font-sans);
+  letter-spacing: 0.09em;
+}
+
+.atlas-places .atlas-sea {
+  fill: var(--color-muted);
+  font: italic 15px var(--font-display, Georgia, serif);
+  letter-spacing: 0.06em;
+}
+
+.atlas-node,
+.atlas-route[role="button"] {
+  cursor: pointer;
+  outline: none;
+}
+
+.atlas-route path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.atlas-route-line {
+  stroke: var(--color-fg);
+  stroke-width: 2px;
+}
+
+.atlas-route-style[data-state="degraded"] .atlas-route-line {
+  stroke: var(--color-fg-2);
+  stroke-dasharray: 8 4;
+}
+
+.atlas-route-style[data-state="down"] .atlas-route-line {
+  stroke-width: 2.8px;
+  stroke-dasharray: 7 3 1 3;
+}
+
+.atlas-route-style[data-state="partial"] .atlas-route-line {
+  stroke: var(--color-muted);
+  stroke-width: 1.8px;
+  stroke-dasharray: 3 3;
+}
+
+.atlas-route-style[data-state="unknown"] .atlas-route-line {
+  stroke: var(--color-faint);
+  stroke-width: 1.6px;
+  stroke-dasharray: 0.6 4;
+}
+
+.atlas-route-halo {
+  stroke: var(--color-bg);
+  stroke-width: 5px;
+  opacity: 0.74;
+}
+
+.atlas-route[role="button"]:is([aria-pressed="true"], :hover, :focus-visible) .atlas-route-halo {
+  stroke-width: 6px;
+  opacity: 1;
+  filter: drop-shadow(0 0 1px var(--color-muted));
+}
+
+.atlas-route-target {
+  stroke: transparent;
+  stroke-width: 18;
+  pointer-events: stroke;
+}
+
+.atlas-route-motion circle {
+  fill: var(--color-fg);
+}
+
+.atlas-route-motion .atlas-particle-head {
+  stroke: var(--color-bg);
+  stroke-width: 1.6px;
+}
+
+.atlas-mark-leaders path {
+  fill: none;
+  stroke: var(--color-muted);
+  stroke-width: 0.8px;
+}
+
+.atlas-mark-leaders circle {
+  fill: var(--color-muted);
+}
+
+.atlas-node-hit {
+  fill: transparent;
+}
+
+.atlas-node-ring {
+  fill: var(--color-bg);
+  stroke: var(--color-fg);
+  stroke-width: 1.5px;
+}
+
+.atlas-node-center,
+.atlas-node-half {
+  fill: var(--color-fg);
+}
+
+.atlas-node-pulse {
+  fill: none;
+  stroke: var(--color-fg);
+  stroke-width: 1px;
+  pointer-events: none;
+}
+
+.atlas-node-selection {
+  fill: none;
+  stroke: var(--color-fg);
+  stroke-width: 1.15px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.atlas-node:is([aria-pressed="true"], :hover, :focus-visible) .atlas-node-selection {
+  visibility: visible;
+}
+
+.atlas-node-label {
+  fill: var(--color-fg);
+  stroke: var(--color-bg);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  font: 550 14px var(--font-sans);
+}
+
+.network-atlas[data-mode="fleet"] .atlas-node-label {
+  display: none;
+  font-size: 12px;
+}
+
+.network-atlas[data-mode="fleet"]
+  .atlas-node:is([data-labelled="yes"], [aria-pressed="true"], :hover, :focus-visible)
+  .atlas-node-label {
+  display: block;
+}
+
+.atlas-count {
+  fill: var(--color-fg);
+  font: 600 10.5px var(--font-mono);
+  letter-spacing: -0.04em;
+}
+
+.atlas-node[data-state="up"] .atlas-node-ring {
+  fill: var(--color-fg);
+}
+
+.atlas-node[data-state="up"] .atlas-count {
+  fill: var(--color-surface);
+}
+
+.atlas-node[data-state="mixed"] .atlas-count {
+  paint-order: stroke fill;
+  stroke: var(--color-bg);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+
+.network-atlas[data-mode="fleet"] .atlas-node[data-state="unknown"] .atlas-node-ring {
+  stroke: var(--color-muted);
+  stroke-dasharray: 3 2;
+}
+
+.network-atlas[data-motion="off"] .atlas-route-motion,
+.network-atlas[data-motion="off"] .atlas-node-pulse {
+  visibility: hidden;
+}
+
+.atlas-tools {
+  position: absolute;
+  inset: 14px 14px auto auto;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 4px;
+  color: var(--color-fg);
+  background: var(--color-surface);
+}
+
+.atlas-tools button {
+  display: grid;
+  width: 32px;
+  height: 31px;
+  cursor: pointer;
+  place-items: center;
+}
+
+.atlas-tools button + button {
+  border-left: 1px solid var(--color-line);
+}
+
+.atlas-tools button:hover:not(:disabled),
+.atlas-tools button:focus-visible {
+  background: var(--color-surface-2);
+  outline-offset: -3px;
+}
+
+.atlas-tools button:disabled {
+  cursor: default;
+  color: var(--color-line-strong);
+}
+
+.atlas-source {
+  position: absolute;
+  inset: auto auto 9px 12px;
+  padding: 2px 4px;
+  background: color-mix(in oklab, var(--color-bg) 92%, transparent);
+  color: var(--color-muted);
+  font: 9px var(--font-mono);
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+
+@media (max-width: 600px) {
+  .network-atlas {
+    height: clamp(320px, 90vw, 410px);
+  }
+  .atlas-tools {
+    top: 9px;
+    right: 9px;
+  }
+}

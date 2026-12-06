@@ -538,6 +538,24 @@ function serviceData() {
 
 /* ---------- HTTP / WS ---------- */
 
+// 地图演示每 30 秒产生一批模拟样本。读取接口时保留采样时间，便于验证过期逻辑。
+const demoRoutes = [
+  { id: "nrt-hkg", state: "up", rtt_ms: 49.2, failure_pct: 0 },
+  { id: "hkg-nrt", state: "up", rtt_ms: 50.8, failure_pct: 0 },
+  { id: "hkg-sin", state: "degraded", rtt_ms: 142.7, failure_pct: 40 },
+  { id: "sin-hkg", state: "up", rtt_ms: 35.4, failure_pct: 0 },
+];
+
+function sampleDemoRoutes() {
+  const sampledAt = new Date().toISOString();
+  return demoRoutes.map((route) => ({ ...route, method: "tcp", sampled_at: sampledAt }));
+}
+
+let demoSamples = sampleDemoRoutes();
+setInterval(() => {
+  demoSamples = sampleDemoRoutes();
+}, 30_000);
+
 const json = (res, data) => {
   res.writeHead(200, { "Content-Type": "application/json" });
   res.end(JSON.stringify({ success: true, data }));
@@ -554,6 +572,19 @@ const isAuthed = (req) => MOCK_AUTH_DEFAULT_ADMIN || (req.headers.cookie ?? "").
 const server = createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
   const p = url.pathname;
+
+  if (p === "/api/status-map.json") {
+    res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+    return res.end(
+      JSON.stringify({
+        topology_version: "east-asia-v1",
+        generated_at: new Date().toISOString(),
+        data_source: "demo",
+        stale_after_s: 90,
+        links: demoSamples,
+      }),
+    );
+  }
 
   if (p === "/api/v1/setting") {
     return json(res, {
